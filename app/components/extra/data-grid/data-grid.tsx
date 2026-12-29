@@ -189,7 +189,7 @@ export type DataGridFeatures = typeof dataGridFeatures
  * this with those values keeps the re-key machine-checkable and documents it.
  */
 export function rekey(...keys: unknown[]) {
-  void keys
+  return keys.length
 }
 /**
  * The grid's internal view of the table.

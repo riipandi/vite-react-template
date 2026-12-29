@@ -141,27 +141,27 @@ function DataGridPagination<TData extends object>(
 
   // Render page buttons based on the current group
   const renderPageButtons = () => {
-    const buttons = []
-    for (let i = currentGroupStart; i < currentGroupEnd; i++) {
-      buttons.push(
-        <Button
-          key={i}
-          size='icon-sm'
-          variant='ghost'
-          aria-label={i18n.labels.goToPage(i + 1)}
-          aria-current={pageIndex === i ? 'page' : undefined}
-          style={[s.pageButton, s.pageButtonMuted, pageIndex === i && s.pageButtonActive]}
-          onClick={() => {
-            if (pageIndex !== i) {
-              table.setPageIndex(i)
-            }
-          }}
-        >
-          {i + 1}
-        </Button>
-      )
-    }
-    return buttons
+    const pageIndexes = Array.from(
+      { length: Math.max(0, currentGroupEnd - currentGroupStart) },
+      (_, offset) => currentGroupStart + offset
+    )
+    return pageIndexes.map((page) => (
+      <Button
+        key={page}
+        size='icon-sm'
+        variant='ghost'
+        aria-label={i18n.labels.goToPage(page + 1)}
+        aria-current={pageIndex === page ? 'page' : undefined}
+        style={[s.pageButton, s.pageButtonMuted, pageIndex === page && s.pageButtonActive]}
+        onClick={() => {
+          if (pageIndex !== page) {
+            table.setPageIndex(page)
+          }
+        }}
+      >
+        {page + 1}
+      </Button>
+    ))
   }
 
   // Render a "previous" ellipsis button if there are previous pages to show

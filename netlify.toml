@@ -1,7 +1,7 @@
 [build.environment]
 NODE_VERSION = "24.21.0"
 NPM_VERSION = "11.19.0"
-PNPM_VERSION = "12.3.4"
+PNPM_VERSION = "12.31.0"
 TZ = "Asia/Jakarta"
 
 # Since Storybook 10, the build emits relative asset URLs, so subpath

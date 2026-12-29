@@ -452,35 +452,84 @@ interface DataGridTableRenderedRowProps<TData extends object> {
   centerWindow?: { start: number; end: number }
 }
 
-declare function renderRenderedRow<TData extends object>(
-  props: DataGridTableRenderedRowProps<TData> & { table: DataGridTableInstance<TData> }
-): ReactNode
+function isDataGridTableInstance(value: unknown): value is DataGridTableInstance<object> {
+  return typeof value === 'object' && value !== null && 'state' in value
+}
 
-declare function renderVirtualBody<TData extends object>(props: VirtualBodyProps<TData>): ReactNode
+function isDataGridTableRow(value: unknown): value is Row<DataGridFeatures, object> {
+  return typeof value === 'object' && value !== null && 'id' in value
+}
+
+function isColumnResizing(table: unknown): boolean {
+  return isDataGridTableInstance(table) && !!table.state.columnResizing.isResizingColumn
+}
+
+type RenderedRowMemoProps = Omit<DataGridTableRenderedRowProps<object>, 'row'> & {
+  row: unknown
+  table: unknown
+}
+
+function isRenderedRowMemoProps(props: RenderedRowMemoProps): props is RenderedRowMemoProps & {
+  row: Row<DataGridFeatures, object>
+  table: DataGridTableInstance<object>
+} {
+  return isDataGridTableRow(props.row) && isDataGridTableInstance(props.table)
+}
+
+const RenderedRowMemoInner = memo(
+  (rowProps: RenderedRowMemoProps) => {
+    if (!isRenderedRowMemoProps(rowProps)) return null
+    return <DataGridTableRenderedRow {...rowProps} />
+  },
+  (prev, next) =>
+    prev.row === next.row &&
+    prev.rowIndex === next.rowIndex &&
+    prev.rowRef === next.rowRef &&
+    prev.pinnedBoundary === next.pinnedBoundary &&
+    prev.centerWindow?.start === next.centerWindow?.start &&
+    prev.centerWindow?.end === next.centerWindow?.end &&
+    prev.table === next.table
+)
 
 /**
  * Memoized rendered row: identity comparison on row/window inputs. The
  * memo component is hoisted to module scope (lint: no components during
- * render); the generic call signature is restored via the `Object.assign`
- * intersection (same pattern as `auth-worker-client`) — a widening, not a
- * narrowing assertion. The table instance travels as an explicit prop so
- * the memoized wrapper no longer closes over it.
+ * render). The table instance travels as an explicit prop so the memoized
+ * wrapper no longer closes over it.
  */
-const RenderedRowMemo = Object.assign(
-  memo(
-    (rowProps: DataGridTableRenderedRowProps<never> & { table: DataGridTableInstance<never> }) => (
-      <DataGridTableRenderedRow {...rowProps} />
-    ),
-    (prev, next) =>
-      prev.row === next.row &&
-      prev.rowIndex === next.rowIndex &&
-      prev.rowRef === next.rowRef &&
-      prev.pinnedBoundary === next.pinnedBoundary &&
-      prev.centerWindow?.start === next.centerWindow?.start &&
-      prev.centerWindow?.end === next.centerWindow?.end &&
-      prev.table === next.table
-  ),
-  { renderRenderedRow }
+function renderRenderedRow<TData extends object>(
+  props: DataGridTableRenderedRowProps<TData> & { table: DataGridTableInstance<TData> }
+) {
+  return <RenderedRowMemoInner {...props} />
+}
+
+const RenderedRowMemo = Object.assign(RenderedRowMemoInner, { renderRenderedRow })
+
+type VirtualBodyMemoProps = Omit<
+  VirtualBodyProps<object>,
+  'table' | 'topRows' | 'centerRows' | 'bottomRows'
+> & {
+  table: unknown
+  topRows: unknown
+  centerRows: unknown
+  bottomRows: unknown
+}
+
+function isVirtualBodyMemoProps(props: VirtualBodyMemoProps): props is VirtualBodyProps<object> {
+  return (
+    isDataGridTableInstance(props.table) &&
+    Array.isArray(props.topRows) &&
+    Array.isArray(props.centerRows) &&
+    Array.isArray(props.bottomRows)
+  )
+}
+
+const MemoizedVirtualBodyInner = memo(
+  (bodyProps: VirtualBodyMemoProps) => {
+    if (!isVirtualBodyMemoProps(bodyProps)) return null
+    return <DataGridTableVirtualBody {...bodyProps} />
+  },
+  (_prev, next) => isColumnResizing(next.table)
 )
 
 /**
@@ -491,13 +540,11 @@ const RenderedRowMemo = Object.assign(
  * Subscribe, and the virtualizer re-renders itself from inside the memo
  * boundary, so parent-driven reconciliation during the drag is waste.
  */
-const MemoizedVirtualBody = Object.assign(
-  memo(
-    (bodyProps: VirtualBodyProps<never>) => <DataGridTableVirtualBody {...bodyProps} />,
-    (_prev, next) => !!next.table.state.columnResizing.isResizingColumn
-  ),
-  { renderVirtualBody }
-)
+function renderVirtualBody<TData extends object>(props: VirtualBodyProps<TData>) {
+  return <MemoizedVirtualBodyInner {...props} />
+}
+
+const MemoizedVirtualBody = Object.assign(MemoizedVirtualBodyInner, { renderVirtualBody })
 
 function DataGridTableVirtualBody<TData extends object>({
   table,

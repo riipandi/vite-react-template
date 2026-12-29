@@ -31,7 +31,6 @@ export default {
     enableCrashReports: false
   },
   features: { backgrounds: false },
-  typescript: { reactDocgen: 'react-docgen' },
   async viteFinal(viteConfig) {
     return mergeConfig(viteConfig, {
       resolve: { tsconfigPaths: true },

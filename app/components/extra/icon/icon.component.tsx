@@ -68,6 +68,15 @@ function isSvgElement(
   return React.isValidElement(value)
 }
 
+function isIconComponent(
+  value: IconProps['svg']
+): value is React.ComponentType<React.SVGProps<SVGSVGElement>> {
+  if (value === null || isSvgElement(value)) return false
+  if (typeof value === 'function') return true
+  // Keyline Icons 4 exports `forwardRef` objects rather than plain functions.
+  return typeof value === 'object' && '$$typeof' in value
+}
+
 export function Icon({
   svg,
   size = '1em',
@@ -79,9 +88,9 @@ export function Icon({
 }: IconProps) {
   const icon = isSvgElement(svg)
     ? svg
-    : svg === null || typeof svg !== 'function'
-      ? null
-      : React.createElement<React.SVGProps<SVGSVGElement>>(svg)
+    : isIconComponent(svg)
+      ? React.createElement<React.SVGProps<SVGSVGElement>>(svg)
+      : null
   const children = icon
     ? React.cloneElement(icon, {
         focusable: false,

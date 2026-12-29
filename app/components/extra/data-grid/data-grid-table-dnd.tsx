@@ -367,45 +367,76 @@ function DataGridTableDnd<TData extends object>({
 export { DataGridTableDnd }
 export type { DataGridTableDndProps }
 
-declare function renderBodyRowsMemoGeneric<TData extends object>(
-  props: DataGridTableDndBodyRowsProps<TData>
-): ReactNode
+function isDataGridTableInstance(value: unknown): value is DataGridTableInstance<object> {
+  return typeof value === 'object' && value !== null && 'state' in value
+}
+
+function isColumnResizing(table: unknown): boolean {
+  return isDataGridTableInstance(table) && !!table.state.columnResizing.isResizingColumn
+}
+
+const BodyRowsMemoInner = memo(
+  (bodyRowsProps: { table: unknown }) => {
+    if (!isDataGridTableInstance(bodyRowsProps.table)) return null
+    return <DataGridTableDndBodyRows table={bodyRowsProps.table} />
+  },
+  (_prev, next) => isColumnResizing(next.table)
+)
 
 /**
  * Memoized body rows for the column-drag grid: skip re-renders during
  * active column resize. Column widths update via CSS variables on the
  * <table> element, so the browser handles width changes without React
- * re-renders. Hoisted to module scope (lint: no components during render);
- * the generic call signature is restored via the `Object.assign`
- * intersection (same pattern as `auth-worker-client`).
+ * re-renders. Hoisted to module scope (lint: no components during render).
  */
-const BodyRowsMemo = Object.assign(
-  memo(
-    (bodyRowsProps: DataGridTableDndBodyRowsProps<never>) => (
-      <DataGridTableDndBodyRows {...bodyRowsProps} />
-    ),
-    (_prev, next) => !!next.table.state.columnResizing.isResizingColumn
-  ),
-  { renderBodyRowsMemo: renderBodyRowsMemoGeneric }
-)
+function renderBodyRowsMemoGeneric<TData extends object>(
+  props: DataGridTableDndBodyRowsProps<TData>
+) {
+  return <BodyRowsMemoInner table={props.table} />
+}
 
-declare function renderRowsBodyMemoGeneric<TData extends object>(
-  props: DataGridTableDndRowsBodyProps<TData>
-): ReactNode
+const BodyRowsMemo = Object.assign(BodyRowsMemoInner, {
+  renderBodyRowsMemo: renderBodyRowsMemoGeneric
+})
+
+type RowsBodyMemoProps = Omit<
+  DataGridTableDndRowsBodyProps<object>,
+  'table' | 'renderRowDecoration'
+> & {
+  table: unknown
+  renderRowDecoration?: unknown
+}
+
+function isRowsBodyMemoProps(
+  props: RowsBodyMemoProps
+): props is DataGridTableDndRowsBodyProps<object> {
+  return (
+    isDataGridTableInstance(props.table) &&
+    (props.renderRowDecoration === undefined || typeof props.renderRowDecoration === 'function')
+  )
+}
+
+const RowsBodyMemoInner = memo(
+  (rowsBodyProps: RowsBodyMemoProps) => {
+    if (!isRowsBodyMemoProps(rowsBodyProps)) return null
+    return <DataGridTableDndRowsBody {...rowsBodyProps} />
+  },
+  (_prev, next) => isColumnResizing(next.table)
+)
 
 /**
  * Memoized rows body for the row-drag grid, same rationale as
  * {@link BodyRowsMemo}.
  */
-const RowsBodyMemo = Object.assign(
-  memo(
-    (rowsBodyProps: DataGridTableDndRowsBodyProps<never>) => (
-      <DataGridTableDndRowsBody {...rowsBodyProps} />
-    ),
-    (_prev, next) => !!next.table.state.columnResizing.isResizingColumn
-  ),
-  { renderRowsBodyMemo: renderRowsBodyMemoGeneric }
-)
+function renderRowsBodyMemoGeneric<TData extends object>(
+  props: DataGridTableDndRowsBodyProps<TData>
+) {
+  return <RowsBodyMemoInner {...props} />
+}
+
+const RowsBodyMemo = Object.assign(RowsBodyMemoInner, {
+  renderRowsBodyMemo: renderRowsBodyMemoGeneric
+})
 
 function DataGridTableDndRowHandle({
   style,

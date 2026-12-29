@@ -1,6 +1,6 @@
 import { GLOBALS_UPDATED } from 'storybook/internal/core-events'
 import { addons } from 'storybook/manager-api'
-import { getPreferredColorScheme, themes } from 'storybook/theming'
+import { themes } from 'storybook/theming'
 
 /**
  * Syncs Storybook's manager chrome (sidebar, toolbar, panels) with the
@@ -12,7 +12,8 @@ import { getPreferredColorScheme, themes } from 'storybook/theming'
 const THEME_GLOBAL = 'theme'
 
 const isDark = (mode: unknown) =>
-  mode === 'dark' || (mode === 'system' && getPreferredColorScheme() === 'dark')
+  mode === 'dark' ||
+  (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
 const syncManagerTheme = (mode: unknown) => {
   addons.setConfig({ theme: isDark(mode) ? themes.dark : themes.light })

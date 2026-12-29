@@ -7,7 +7,7 @@ You are helping maintain this template for its author.
 
 - React 19 (**React Compiler enabled**) + Vite 8 + TypeScript; Node >= 24.12 and pnpm 12 (`engines`/`packageManager`).
 - Styling: StyleX everywhere (+ `@stylexjs/atoms` for one-off utilities), Base UI headless primitives, Keyline Icons, ofetch for HTTP.
-- Lint/format: Oxc tools (`oxlint`, `oxfmt`) — no ESLint/Prettier. Storybook 10 (`@storybook/tanstack-react`) with a11y, docs, links, mcp, vitest, performance addons.
+- Lint/format: Oxc tools (`oxlint`, `oxfmt`) — no ESLint/Prettier. Storybook 11 (`@storybook/tanstack-react`) with a11y, docs, links, mcp, vitest, performance addons.
 
 ## Commands (pnpm)
 

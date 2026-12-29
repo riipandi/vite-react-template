@@ -2325,6 +2325,14 @@ function DataGridTableBodyRows<TData extends object>({
   )
 }
 
+function isDataGridTableInstance(value: unknown): value is DataGridTableInstance<object> {
+  return typeof value === 'object' && value !== null && 'state' in value
+}
+
+function isColumnResizing(table: unknown): boolean {
+  return isDataGridTableInstance(table) && !!table.state.columnResizing.isResizingColumn
+}
+
 /**
  * Memoized body rows: skip re-renders during active column resize.
  * Column widths update via CSS variables on the <table> element,
@@ -2333,33 +2341,35 @@ function DataGridTableBodyRows<TData extends object>({
  * cell crossed, but painting goes through each cell's own Subscribe, so row
  * reconciliation during the drag is pure waste.
  *
- * `memo` erases the inner component's generic parameters, so the memo result
- * is widened back to a generic callable through an `Object.assign`
- * intersection (same pattern as `auth-worker-client`) — a widening, not a
- * narrowing assertion. One stable component identity across renders.
+ * `memo` erases the inner component's generic parameters, so the memoized
+ * props carry `table` as `unknown` and a type guard restores the instance
+ * before rendering. One stable component identity across renders.
  */
-declare function renderBodyRows<TData extends object>(
-  props: DataGridTableBodyRowsProps<TData>
-): ReactNode
+const BodyRowsMemoInner = memo(
+  (bodyRowsProps: { table: unknown; hasFollowingFooter?: boolean }) => {
+    if (!isDataGridTableInstance(bodyRowsProps.table)) return null
+    return (
+      <DataGridTableBodyRows
+        table={bodyRowsProps.table}
+        hasFollowingFooter={bodyRowsProps.hasFollowingFooter}
+      />
+    )
+  },
+  (_prev, next) => isColumnResizing(next.table)
+)
 
 /**
- * The constraint-instantiated memo component widened back to a generic
- * callable via `Object.assign`: the intersection adds the generic call
- * signature to the memo component without replacing its static type, so no
- * narrowing assertion is involved and the memo identity stays stable. JSX
- * resolves against the added generic signature.
+ * Generic wrapper around the memoized body. `memo` erases type parameters,
+ * so this function restores the call signature the table JSX needs while
+ * keeping one stable memo identity.
  */
-const BodyRowsMemo = Object.assign(
-  memo(
-    (bodyRowsProps: DataGridTableBodyRowsProps<never>) => (
-      <DataGridTableBodyRows {...bodyRowsProps} />
-    ),
-    (_prev, next) => !!next.table.state.columnResizing.isResizingColumn
-  ),
-  {
-    renderBodyRows
-  }
-)
+function renderBodyRows<TData extends object>(props: DataGridTableBodyRowsProps<TData>) {
+  return <BodyRowsMemoInner table={props.table} hasFollowingFooter={props.hasFollowingFooter} />
+}
+
+const BodyRowsMemo = Object.assign(BodyRowsMemoInner, {
+  renderBodyRows
+})
 
 function DataGridTableHeader<TData extends object>({
   table
